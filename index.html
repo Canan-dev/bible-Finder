@@ -75,7 +75,7 @@ h1{font-size:4rem;margin:36px 0 26px}input,#chips{display:flex;max-width:820px;m
 #out>p,#out>.row,#out>button{grid-column:1/-1;margin:0}#out>.v{margin:0;padding:24px;display:flex;flex-direction:column}#out>.v p{flex:1;font-size:19px}
 #out>p+.v:last-child{grid-column:1/-1;max-width:820px;width:100%;justify-self:center}}
 @media(max-width:899px){nav button,nav button.on{min-width:66px;padding:6px 4px;font-size:12px}}
-body[data-size=Small] .v p{font-size:15px}body[data-size=Big] #out .v p{font-size:24px}
+body[data-back=Bright] .sky:after{background:transparent}body[data-back=Dark] .sky:after{background:rgba(0,0,0,.55)}
 body[data-back=Bright] .sky:after{background:transparent}body[data-back=Dark] .sky:after{background:rgba(0,0,0,.55)}
 body[data-motion=Off] *,body[data-motion=Off] *:before{animation:none!important;transition:none!important}
 .logo{font-size:21px;gap:12px}
@@ -138,13 +138,13 @@ body[data-pic=flower]{--accent:#f07aa8;--accent-glow:rgba(240,122,168,.55)}
 body[data-pic=leaf]{--accent:#68d37b;--accent-glow:rgba(104,211,123,.55)}
 body[data-pic=red]{--accent:#ef5b5b;--accent-glow:rgba(239,91,91,.55)}
 body[data-pic=forest]{--accent:#7ec876;--accent-glow:rgba(126,200,118,.55)}
-body:not([data-tab=settings]) #out .v>p,#prev-card .prev-txt{font-size:var(--vsize,19px);line-height:var(--vspace,1.6)}
-body[data-font=Serif] :is(#out .v>p,#prev-card .prev-txt){font-family:Georgia,serif}
-body[data-font=Classic] :is(#out .v>p,#prev-card .prev-txt){font-family:'Palatino Linotype','Book Antiqua',Palatino,serif}
-body[data-font=Editorial] :is(#out .v>p,#prev-card .prev-txt){font-family:'Times New Roman',Times,serif}
-body[data-font=Sans] :is(#out .v>p,#prev-card .prev-txt){font-family:system-ui,-apple-system,sans-serif}
-body[data-font=Rounded] :is(#out .v>p,#prev-card .prev-txt){font-family:ui-rounded,'SF Pro Rounded','Segoe UI',sans-serif}
-body[data-font=Mono] :is(#out .v>p,#prev-card .prev-txt){font-family:ui-monospace,'SF Mono',Consolas,monospace}
+body:not([data-tab=settings]) #out .v>p,#out #prev-card p.prev-txt{font-size:var(--vsize,19px);line-height:var(--vspace,1.6)}
+body[data-font=Serif] :is(#out .v>p,#out #prev-card p.prev-txt){font-family:Georgia,serif}
+body[data-font=Classic] :is(#out .v>p,#out #prev-card p.prev-txt){font-family:'Palatino Linotype','Book Antiqua',Palatino,serif}
+body[data-font=Editorial] :is(#out .v>p,#out #prev-card p.prev-txt){font-family:'Times New Roman',Times,serif}
+body[data-font=Sans] :is(#out .v>p,#out #prev-card p.prev-txt){font-family:system-ui,-apple-system,sans-serif}
+body[data-font=Rounded] :is(#out .v>p,#out #prev-card p.prev-txt){font-family:ui-rounded,'SF Pro Rounded','Segoe UI',sans-serif}
+body[data-font=Mono] :is(#out .v>p,#out #prev-card p.prev-txt){font-family:ui-monospace,'SF Mono',Consolas,monospace}
 body[data-tab=settings] #out .v>p:not(.prev-txt){font-family:system-ui,sans-serif;font-size:17px;line-height:1.5}
 #prev-card .prev-txt{font-style:italic;text-align:center;margin:8px 0 6px}
 .lg-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.lg-head p{margin:0}.lg-val{font-size:13px;padding:3px 11px;border-radius:20px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22)}
@@ -204,7 +204,7 @@ const vs=voicesList(),curV=vs.find(v=>v.voiceURI===cfg.voice),vLabel=curV?`${cur
 const vItems=[['','System default'],...vs.map(v=>[v.voiceURI,`${v.name} (${v.lang})`])].map(([u,l])=>`<button class="vpick-opt${cfg.voice===u?' on':''}" data-vuri="${esc(u)}">${cfg.voice===u?'✓ ':''}${esc(l)}</button>`).join('');
 out.innerHTML='<p>Settings</p>'
 +`<div class="v glass" id="prev-card"><div class="lg-head"><p>Live preview</p><span class="lg-val">${esc(cfg.font||'Serif')} · ${cfg.vsize}px</span></div><p class="prev-txt">For God so loved the world, that he gave his one and only Son, that whoever believes in him should not perish, but have eternal life.</p><b>John 3:16</b></div>`
-+slider('vsize','Verse text size',14,28,1,'px',cfg.vsize)
++slider('vsize','Verse text size',13,32,1,'px',cfg.vsize)
 +slider('vspace','Line spacing',1.3,2.1,0.05,'×',cfg.vspace)
 +row('font','Reading font',['Serif','Classic','Editorial','Sans','Rounded','Mono'])
 +row('back','Background',['Bright','Soft','Dark'])

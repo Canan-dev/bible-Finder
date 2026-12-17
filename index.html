@@ -310,9 +310,10 @@ out.insertAdjacentHTML('beforeend',`<div class="v glass"><p>Background picture</
 const keep=()=>{try{localStorage.setItem('cfg',JSON.stringify(cfg))}catch(e){}};
 async function notify(){const v=todays(),o={body:v[3]+' ('+ref(v)+')'};try{const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)await r.showNotification('Today’s verse',o);else new Notification('Today’s verse',o);cfg.sent=day();keep()}catch(e){}}
 const due=()=>{if(cfg.note=='On'&&cfg.sent!==day()&&window.Notification&&Notification.permission=='granted')notify()};
-let swReg=null;function showUpd(){if($('upd'))return $('upd').classList.add('show');document.body.insertAdjacentHTML('beforeend','<div id="upd" class="glass show"><span>Update available</span><button class="glass" id="upd-btn" type="button">Tap to refresh</button></div>');$('upd-btn').onclick=()=>location.reload()}
-if(window.isSecureContext&&navigator.serviceWorker)navigator.serviceWorker.register('./sw.js').then(reg=>{swReg=reg;if(reg.waiting)showUpd();
-reg.addEventListener('updatefound',()=>{const nw=reg.installing;if(!nw)return;nw.addEventListener('statechange',()=>{if(nw.state=='installed'&&navigator.serviceWorker.controller)showUpd()})})}).catch(()=>{});
+let swReg=null,readyForUpd=false;setTimeout(()=>readyForUpd=true,5000);
+function showUpd(){if($('upd'))return $('upd').classList.add('show');document.body.insertAdjacentHTML('beforeend','<div id="upd" class="glass show"><span>Update available</span><button class="glass" id="upd-btn" type="button">Tap to refresh</button></div>');$('upd-btn').onclick=()=>location.reload()}
+if(window.isSecureContext&&navigator.serviceWorker)navigator.serviceWorker.register('./sw.js').then(reg=>{swReg=reg;
+reg.addEventListener('updatefound',()=>{const nw=reg.installing;if(!nw)return;nw.addEventListener('statechange',()=>{if(nw.state=='installed'&&navigator.serviceWorker.controller&&readyForUpd)showUpd()})})}).catch(()=>{});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-note]');if(!b)return;if(cfg.note=='On'){cfg.note='Off';keep();return settings()}
 let p='denied';try{p=await Notification.requestPermission()}catch(e){}
 if(p=='granted'){cfg.note='On';delete cfg.sent;keep();settings();due()}else $('nm').textContent='Notifications are blocked or not supported here. Try the GitHub version, or allow them in your browser.'});

@@ -157,6 +157,8 @@ body[data-tab=settings] #out .v>p:not(.prev-txt){font-family:system-ui,sans-seri
 .vpick-menu{display:none;margin-top:10px;padding:6px;border-radius:24px;max-height:220px;overflow-y:auto;scrollbar-width:thin;flex-direction:column;gap:4px;background:rgba(20,16,22,.62)}.vpick.open .vpick-menu{display:flex;animation:in .22s ease both}
 .vpick-opt{width:100%;text-align:left;padding:9px 14px;border-radius:18px;background:transparent;border:0;font-size:14px;min-height:36px}.vpick-opt.on{background:rgba(255,255,255,.18);box-shadow:inset 0 0 0 1px rgba(255,255,255,.3)}
 .vpick-opt:hover{background:rgba(255,255,255,.11)}
+#upd{position:fixed;left:50%;bottom:88px;transform:translateX(-50%);z-index:20;display:none;align-items:center;gap:12px;padding:8px 10px 8px 18px;border-radius:40px;white-space:nowrap;animation:in .35s ease both;background:rgba(20,16,22,.72)}
+#upd.show{display:flex}@media(min-width:900px){#upd{bottom:24px}}
 .bar{border-radius:40px}.bar::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;padding:1.5px;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.95) 50%,transparent 65%) 100% 0/300% 100%;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
 .bar::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;z-index:1;background:linear-gradient(115deg,transparent 38%,rgba(255,255,255,.28) 50%,transparent 62%) 100% 0/300% 100% no-repeat}
 .bar:focus-within::before,.bar:focus-within::after{animation:sweep 1.6s ease-in-out forwards}
@@ -308,11 +310,13 @@ out.insertAdjacentHTML('beforeend',`<div class="v glass"><p>Background picture</
 const keep=()=>{try{localStorage.setItem('cfg',JSON.stringify(cfg))}catch(e){}};
 async function notify(){const v=todays(),o={body:v[3]+' ('+ref(v)+')'};try{const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)await r.showNotification('Today’s verse',o);else new Notification('Today’s verse',o);cfg.sent=day();keep()}catch(e){}}
 const due=()=>{if(cfg.note=='On'&&cfg.sent!==day()&&window.Notification&&Notification.permission=='granted')notify()};
-if(window.isSecureContext&&navigator.serviceWorker)navigator.serviceWorker.register('sw.js').catch(()=>{});
+let swReg=null;function showUpd(){if($('upd'))return $('upd').classList.add('show');document.body.insertAdjacentHTML('beforeend','<div id="upd" class="glass show"><span>Update available</span><button class="glass" id="upd-btn" type="button">Tap to refresh</button></div>');$('upd-btn').onclick=()=>location.reload()}
+if(window.isSecureContext&&navigator.serviceWorker)navigator.serviceWorker.register('./sw.js').then(reg=>{swReg=reg;if(reg.waiting)showUpd();
+reg.addEventListener('updatefound',()=>{const nw=reg.installing;if(!nw)return;nw.addEventListener('statechange',()=>{if(nw.state=='installed'&&navigator.serviceWorker.controller)showUpd()})})}).catch(()=>{});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-note]');if(!b)return;if(cfg.note=='On'){cfg.note='Off';keep();return settings()}
 let p='denied';try{p=await Notification.requestPermission()}catch(e){}
 if(p=='granted'){cfg.note='On';delete cfg.sent;keep();settings();due()}else $('nm').textContent='Notifications are blocked or not supported here. Try the GitHub version, or allow them in your browser.'});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){due();syncWake()}});setInterval(due,36e5);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){due();syncWake();if(swReg)swReg.update().catch(()=>{})}});setInterval(()=>{due();if(swReg)swReg.update().catch(()=>{})},18e5);
 $('go').onclick=()=>{q.value.trim()?search():q.focus()};
 $('moon').onclick=()=>{cfg.back=cfg.back=='Dark'?'Soft':'Dark';keep();apply()};
 apply();chips();home();icons();move();due();

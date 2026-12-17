@@ -1,4 +1,4 @@
-const CACHE = 'biblefinder-v1';
+const CACHE = 'biblefinder-v2';
 const ASSETS = [
   './',
   './index.html',

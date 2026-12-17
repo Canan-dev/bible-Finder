@@ -133,6 +133,11 @@ h1{text-align:center}h1 br{display:none}}
 
 body.searching .feel{display:none}
 .bar input,.bar input:focus,.bar input:focus-visible{outline:none}
+select.glass{font:inherit;color:var(--ink);padding:8px 16px;border-radius:30px;min-height:40px;max-width:100%;cursor:pointer;outline:none}
+select.glass option{background:#1a1416;color:#fff}
+body[data-font=Sans] #out .v>p{font-family:system-ui,sans-serif}
+body[data-space=Compact] #out .v>p{line-height:1.4}
+body[data-space=Wide] #out .v>p{line-height:1.95}
 .bar{border-radius:40px}.bar::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;padding:1.5px;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.95) 50%,transparent 65%) 100% 0/300% 100%;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
 .bar::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;z-index:1;background:linear-gradient(115deg,transparent 38%,rgba(255,255,255,.28) 50%,transparent 62%) 100% 0/300% 100% no-repeat}
 .bar:focus-within::before,.bar:focus-within::after{animation:sweep 1.6s ease-in-out forwards}
@@ -167,9 +172,21 @@ show(r,h)}
 const topics={Worried:'Philippians 4:6,1 Peter 5:7,Matthew 6:34,Isaiah 41:10',Sad:'Psalm 34:18,Matthew 5:4,Revelation 21:4',Afraid:'Joshua 1:9,Psalm 23:4,2 Timothy 1:7',Lonely:'Deuteronomy 31:8,Psalm 68:6,Matthew 28:20',Thankful:'Psalm 107:1,1 Thessalonians 5:18',Hope:'Jeremiah 29:11,Romans 15:13,Isaiah 40:31',Forgiveness:'1 John 1:9,Ephesians 4:32,Psalm 103:12'};
 const byRef=r=>{const[,b,c,v]=r.match(/(.*) (\d+):(\d+)/);return all.find(a=>norm(B[a[0]][0])==norm(b)&&a[1]==c-1&&a[2]==v-1)};
 function home(){re=null;const day=Math.floor(Date.now()/864e5),l=Object.values(topics).join().split(',');show([byRef(l[day%l.length])],'Today’s verse')}
-const cfg={size:'Normal',back:'Soft',motion:'On'};try{Object.assign(cfg,JSON.parse(localStorage.getItem('cfg')))}catch(e){}
-function apply(){document.body.dataset.size=cfg.size;document.body.dataset.back=cfg.back;document.body.dataset.motion=cfg.motion}
-function settings(){const row=(k,name,o)=>`<div class="v glass"><p>${name}</p><div class="row">${o.map(v=>`<button class="glass" data-k="${k}" data-v="${v}">${cfg[k]==v?'✓ ':''}${v}</button>`).join('')}</div></div>`;out.innerHTML='<p>Settings</p>'+row('size','Verse text size',['Small','Normal','Big'])+row('back','Background',['Bright','Soft','Dark'])+row('speed','Listening speed',['Slow','Normal','Fast'])}
+const cfg={size:'Normal',back:'Soft',motion:'On',font:'Serif',space:'Comfort',wake:'Off',voice:''};try{Object.assign(cfg,JSON.parse(localStorage.getItem('cfg')))}catch(e){}
+let wakeLock=null;async function syncWake(){if(!('wakeLock' in navigator))return;try{if(cfg.wake=='On'&&!document.hidden){if(!wakeLock)wakeLock=await navigator.wakeLock.request('screen')}else if(wakeLock){await wakeLock.release();wakeLock=null}}catch(e){}}
+function apply(){document.body.dataset.size=cfg.size;document.body.dataset.back=cfg.back;document.body.dataset.motion=cfg.motion;document.body.dataset.font=cfg.font||'Serif';document.body.dataset.space=cfg.space||'Comfort';syncWake()}
+function voicesList(){if(!window.speechSynthesis)return[];const v=speechSynthesis.getVoices(),en=v.filter(x=>/^en/i.test(x.lang));return en.length?en:v}
+function settings(){const row=(k,name,o)=>`<div class="v glass"><p>${name}</p><div class="row">${o.map(v=>`<button class="glass" data-k="${k}" data-v="${v}">${cfg[k]==v?'✓ ':''}${v}</button>`).join('')}</div></div>`;
+const vs=voicesList(),vOpts=`<option value="">System default</option>`+vs.map(v=>`<option value="${esc(v.voiceURI)}"${cfg.voice===v.voiceURI?' selected':''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('');
+out.innerHTML='<p>Settings</p>'
++row('size','Verse text size',['Small','Normal','Big'])
++row('font','Reading font',['Serif','Sans'])
++row('space','Line spacing',['Compact','Comfort','Wide'])
++row('back','Background',['Bright','Soft','Dark'])
++row('motion','Animations',['On','Off'])
++('wakeLock' in navigator?row('wake','Keep screen awake',['Off','On']):'')
++`<div class="v glass"><p>Listening speed &amp; voice</p><div class="row">${['Slow','Normal','Fast'].map(v=>`<button class="glass" data-k="speed" data-v="${v}">${cfg.speed==v?'✓ ':''}${v}</button>`).join('')}</div><div class="row"><select id="voice-sel" class="glass" aria-label="Voice">${vOpts}</select><button class="glass" id="test-voice">Test voice</button></div></div>`
++`<div class="v glass"><p>Saved verses (${saved.length})</p><div class="row"><button class="glass" id="exp-saved">Export saved</button><button class="glass" id="clr-saved">Clear saved</button></div></div>`}
 apply();
 function chips(){$('chips').innerHTML=Object.keys(topics).map(k=>`<button class="glass" data-p="${k}">${k}</button>`).join('')}
 let t;q.oninput=()=>{clearTimeout(t);t=setTimeout(()=>{tab('home');search()},300)};
@@ -269,16 +286,22 @@ if(window.isSecureContext&&navigator.serviceWorker)navigator.serviceWorker.regis
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-note]');if(!b)return;if(cfg.note=='On'){cfg.note='Off';keep();return settings()}
 let p='denied';try{p=await Notification.requestPermission()}catch(e){}
 if(p=='granted'){cfg.note='On';delete cfg.sent;keep();settings();due()}else $('nm').textContent='Notifications are blocked or not supported here. Try the GitHub version, or allow them in your browser.'});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)due()});setInterval(due,36e5);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){due();syncWake()}});setInterval(due,36e5);
 $('go').onclick=()=>{q.value.trim()?search():q.focus()};
 $('moon').onclick=()=>{cfg.back=cfg.back=='Dark'?'Soft':'Dark';keep();apply()};
 apply();chips();home();icons();move();due();
 
-cfg.motion='On';cfg.speed=cfg.speed||'Normal';apply();
+cfg.speed=cfg.speed||'Normal';apply();
+if(window.speechSynthesis)speechSynthesis.onvoiceschanged=()=>{if(document.body.dataset.tab=='settings')settings()};
+document.addEventListener('change',e=>{if(e.target.id!=='voice-sel')return;cfg.voice=e.target.value;keep()});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+if(b.id=='test-voice'&&window.speechSynthesis){speechSynthesis.cancel();const s=new SpeechSynthesisUtterance('The Lord is my shepherd; I shall not want. Psalm 23:1');s.lang='en';s.rate={Slow:.75,Normal:1,Fast:1.3}[cfg.speed];const v=voicesList().find(x=>x.voiceURI===cfg.voice);if(v)s.voice=v;speechSynthesis.speak(s)}
+else if(b.id=='exp-saved'){const txt=saved.map(get).filter(Boolean).map(v=>`${v[3]} (${ref(v)}, WEB)`).join('\n\n')||'No saved verses yet.';const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain'}));a.download='biblefinder-saved.txt';a.click();URL.revokeObjectURL(a.href)}
+else if(b.id=='clr-saved'){if(b.dataset.ok){saved.length=0;try{localStorage.setItem('s','[]')}catch(x){}settings()}else{b.dataset.ok=1;b.textContent='Tap again to clear'}}});
 const listen=()=>out.querySelectorAll('[data-sh]').forEach(b=>{if(!b.parentNode.querySelector('[data-l]'))b.insertAdjacentHTML('afterend',`<button class="glass" data-l="${b.dataset.sh}">${P('M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6')}<span>Listen</span></button>`)});
 new MutationObserver(listen).observe(out,{childList:true});listen();
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!window.speechSynthesis)return;const playing=b.textContent=='Stop';speechSynthesis.cancel();out.querySelectorAll('[data-l] span').forEach(s=>s.textContent='Listen');
-if(!b.dataset.l||playing)return;const v=get(b.dataset.l),s=new SpeechSynthesisUtterance(ref(v)+'. '+v[3]),n=b.querySelector('span');s.lang='en';s.rate={Slow:.75,Normal:1,Fast:1.3}[cfg.speed];s.onend=()=>n.textContent='Listen';n.textContent='Stop';speechSynthesis.speak(s)});
+if(!b.dataset.l||playing)return;const v=get(b.dataset.l),s=new SpeechSynthesisUtterance(ref(v)+'. '+v[3]),n=b.querySelector('span');s.lang='en';s.rate={Slow:.75,Normal:1,Fast:1.3}[cfg.speed];const vo=voicesList().find(x=>x.voiceURI===cfg.voice);if(vo)s.voice=vo;s.onend=()=>n.textContent='Listen';n.textContent='Stop';speechSynthesis.speak(s)});
 
 async function drawCard(v){const W=1080,c=document.createElement('canvas'),g=c.getContext('2d');c.width=c.height=W;
 const load=s=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=s});
